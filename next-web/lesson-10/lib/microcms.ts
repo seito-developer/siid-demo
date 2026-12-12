@@ -1,0 +1,43 @@
+import { cacheLife } from "next/cache";
+import { isMicroCMSRequestError, type MicroCMSQueries } from "microcms-js-sdk";
+import { client } from "./client";
+import type { Category, Post, Tag } from "./types";
+
+export const PER_PAGE = 6;
+
+export async function getPosts(queries?: MicroCMSQueries) {
+  "use cache";
+  cacheLife("max");
+  return client.getList<Post>({ endpoint: "blogs", queries });
+}
+
+export async function getPost(id: string) {
+  "use cache";
+  cacheLife("max");
+  try {
+    return await client.getListDetail<Post>({ endpoint: "blogs", contentId: id });
+  } catch (e) {
+    if (isMicroCMSRequestError(e) && e.status === 404) return null;
+    throw e;
+  }
+}
+
+export async function getAllPostIds() {
+  "use cache";
+  cacheLife("max");
+  return client.getAllContentIds({ endpoint: "blogs" });
+}
+
+export async function getCategories() {
+  "use cache";
+  cacheLife("max");
+  const data = await client.getList<Category>({ endpoint: "categories", queries: { limit: 100 } });
+  return data.contents;
+}
+
+export async function getTags() {
+  "use cache";
+  cacheLife("max");
+  const data = await client.getList<Tag>({ endpoint: "tags", queries: { limit: 100 } });
+  return data.contents;
+}
