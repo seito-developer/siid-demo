@@ -20,12 +20,10 @@ export async function getPost(id: string) {
     return await client.getListDetail<Post>({ endpoint: "blogs", contentId: id });
   } catch (e) {
     if (isMicroCMSRequestError(e) && e.status === 404) return null;
-    if ((e as { status?: number }).status === 404) return null; // モック用
     throw e;
   }
 }
 
-// 下書きは draftMode 中にだけ呼ぶ（キャッシュしない）
 export async function getDraftPost(id: string, draftKey: string) {
   return client.getListDetail<Post>({ endpoint: "blogs", contentId: id, queries: { draftKey } });
 }
@@ -41,12 +39,14 @@ export async function getCategories() {
   "use cache";
   cacheTag("posts");
   cacheLife("max");
-  return (await client.getList<Category>({ endpoint: "categories", queries: { limit: 100 } })).contents;
+  const data = await client.getList<Category>({ endpoint: "categories", queries: { limit: 100 } });
+  return data.contents;
 }
 
 export async function getTags() {
   "use cache";
   cacheTag("posts");
   cacheLife("max");
-  return (await client.getList<Tag>({ endpoint: "tags", queries: { limit: 100 } })).contents;
+  const data = await client.getList<Tag>({ endpoint: "tags", queries: { limit: 100 } });
+  return data.contents;
 }

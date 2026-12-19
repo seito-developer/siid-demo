@@ -1,13 +1,14 @@
+import { BackButton } from "@/components/BackButton";
 import { ContactForm } from "./ContactForm";
-import { PageTitle } from "@/components/PageTitle";
 
 export const metadata = { title: "お問い合わせ" };
 
-export default function Page() {
+export default function Contact() {
   return (
     <>
-      <PageTitle sub="ご質問・ご感想は、こちらのフォームからお送りください">お問い合わせ</PageTitle>
+      <h1>お問い合わせ</h1>
       <ContactForm />
+      <BackButton />
     </>
   );
 }

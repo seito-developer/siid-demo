@@ -1,0 +1,197 @@
+/* 紺の帯は画面の横幅いっぱいに広げる */
+.hero {
+  margin: -48px calc(50% - 50vw) 0;
+  background: var(--navy);
+  color: var(--white);
+}
+
+.heroInner {
+  max-width: 848px;
+  margin: 0 auto;
+  padding: 20px 24px 36px;
+}
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.breadcrumb a + a::before {
+  content: "›";
+  margin-right: 8px;
+}
+
+.title {
+  margin-top: 16px;
+  font-size: 34px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* 本文は読みやすい幅（800px）で中央に置く */
+.column {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 24px;
+  color: var(--text-sub);
+  font-size: 14px;
+}
+
+.category {
+  padding: 2px 12px;
+  border-radius: 4px;
+  background: var(--navy);
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  list-style: none;
+  font-size: 13px;
+}
+
+.tags a {
+  display: block;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--white);
+  color: var(--navy);
+}
+
+.paper {
+  margin-top: 24px;
+  padding: 40px;
+  border-radius: var(--radius);
+  background: var(--white);
+  box-shadow: var(--shadow);
+}
+
+/* 縦長・横長のどちらでも、高さを抑えて全体を見せる */
+.eyecatch {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  margin-bottom: 32px;
+  border-radius: 8px;
+  background: #eef0f4;
+  object-fit: contain;
+}
+
+.content {
+  font-size: 16px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+
+.content > * + * {
+  margin-top: 1.2em;
+}
+
+.content h2 {
+  margin-top: 2.4em;
+  padding: 10px 16px;
+  border-left: 5px solid var(--navy);
+  background: var(--bg);
+  font-size: 22px;
+  line-height: 1.5;
+}
+
+.content h3 {
+  margin-top: 2em;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--border);
+  font-size: 18px;
+}
+
+.content a {
+  color: var(--navy);
+  text-decoration: underline;
+}
+
+.content ul,
+.content ol {
+  padding-left: 1.5em;
+}
+
+.content pre {
+  overflow-x: auto;
+  padding: 16px 20px;
+  border-radius: 8px;
+  background: #23263a;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  color: #f1f2f6;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.content blockquote {
+  padding: 12px 20px;
+  border-left: 4px solid var(--border);
+  color: var(--text-sub);
+}
+
+.content table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.content th,
+.content td {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  text-align: left;
+}
+
+.content th {
+  background: var(--bg);
+}
+
+.content figure img {
+  display: block;
+  border-radius: 8px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+.related {
+  margin-top: 64px;
+}
+
+.relatedTitle {
+  margin-bottom: 20px;
+  font-size: 22px;
+}
+
+@media (max-width: 600px) {
+  .title {
+    font-size: 24px;
+  }
+
+  .paper {
+    padding: 24px 20px;
+  }
+}

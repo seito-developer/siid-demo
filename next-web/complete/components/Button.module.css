@@ -7,14 +7,3 @@
   font-size: 14px;
   font-weight: 700;
 }
-
-.primary {
-  border-color: var(--orange);
-  background: var(--orange);
-  color: var(--white);
-}
-
-.button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}

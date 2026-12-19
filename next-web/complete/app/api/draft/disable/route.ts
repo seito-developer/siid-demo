@@ -1,8 +1,7 @@
-"use server";
-import { draftMode, cookies } from "next/headers";
+import { cookies, draftMode } from "next/headers";
 import { redirect } from "next/navigation";
 
-export async function exitPreview() {
+export async function GET() {
   (await draftMode()).disable();
   (await cookies()).delete("microcms-draft-key");
   redirect("/");

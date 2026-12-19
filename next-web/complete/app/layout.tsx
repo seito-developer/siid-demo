@@ -1,14 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Form from "next/form";
-import { Noto_Sans_JP } from "next/font/google";
-import { Suspense } from "react";
+import { Geist, Geist_Mono } from "next/font/google";
 import { PreviewBanner } from "@/components/PreviewBanner";
 import { getCategories } from "@/lib/microcms";
 import "./globals.css";
 import styles from "./layout.module.css";
 
-const noto = Noto_Sans_JP({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-noto" });
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3000"),
@@ -18,12 +25,11 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const categories = await getCategories();
+
   return (
-    <html lang="ja" className={noto.variable}>
+    <html lang="ja" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body>
-        <Suspense fallback={null}>
-          <PreviewBanner />
-        </Suspense>
+        <PreviewBanner />
         <header className={styles.header}>
           <div className={styles.headerInner}>
             <Link href="/" className={styles.logo}>Sample Blog</Link>
@@ -40,16 +46,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </header>
         <main className={styles.main}>{children}</main>
         <footer className={styles.footer}>
-          <div className={styles.footerInner}>
-            <p className={styles.footerTitle}>Sample Blog</p>
-            <nav className={styles.footerNav}>
-              {categories.map((c) => (
-                <Link key={c.id} href={`/categories/${c.id}`}>{c.name}</Link>
-              ))}
-              <Link href="/contact">お問い合わせ</Link>
-            </nav>
-            <p className={styles.copyright}>© 2026 Sample Blog</p>
-          </div>
+          <p className={styles.footerInner}>© 2026 Sample Blog</p>
         </footer>
       </body>
     </html>

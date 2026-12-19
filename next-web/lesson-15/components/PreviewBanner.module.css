@@ -1,0 +1,20 @@
+.banner {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  background: var(--orange);
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.banner button {
+  padding: 4px 12px;
+  border: 1px solid var(--white);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--white);
+  font-weight: 700;
+}

@@ -16,7 +16,12 @@ export function PostList({ posts }: { posts: Post[] }) {
           <Link href={`/posts/${post.id}`}>
             <div className={styles.thumb}>
               {post.eyecatch ? (
-                <Image src={post.eyecatch.url} alt="" fill sizes="(max-width: 768px) 100vw, 360px" />
+                <Image
+                  src={post.eyecatch.url}
+                  alt=""
+                  fill
+                  sizes="(max-width: 600px) 100vw, (max-width: 900px) 50vw, 360px"
+                />
               ) : (
                 <span className={styles.noImage}>No Image</span>
               )}

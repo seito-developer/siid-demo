@@ -7,7 +7,6 @@ import { PageTitle } from "@/components/PageTitle";
 
 export const metadata: Metadata = { title: "検索結果", robots: { index: false } };
 
-// 検索する言葉（searchParams）はアクセスのたびに変わるので、結果の部分だけをSuspenseで包む
 export default function Page({ searchParams }: PageProps<"/search">) {
   return (
     <Suspense fallback={<PageTitle>検索しています…</PageTitle>}>
