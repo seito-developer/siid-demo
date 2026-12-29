@@ -1,36 +1,77 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sample Blog
 
-## Getting Started
+microCMS で管理した記事を表示するブログ。
 
-First, run the development server:
+- フレームワーク：Next.js 16.4.6（App Router、Cache Components）、React 19、TypeScript 5
+- スタイル：CSS Modules
+- CMS：microCMS
+- メール送信：Resend
+- ホスティング：Vercel
+
+## セットアップ
+
+Node.js 20.9 以上が必要。
 
 ```bash
+npm ci
+cp .env.example .env.local   # 値を設定する
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+microCMS 側には `docs/ARCHITECTURE.md` の「コンテンツモデル」に示す4つの API が必要。記事・カテゴリ・タグは、それぞれ公開済みのコンテンツが1件以上、記事は7件以上無いとビルドに失敗する（理由は `docs/ARCHITECTURE.md` の「制約」）。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 環境変数
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| 変数 | 用途 | シークレット |
+|---|---|---|
+| `MICROCMS_SERVICE_DOMAIN` | microCMS のサービス ID（`https://<ここ>.microcms.io`） | |
+| `MICROCMS_API_KEY` | microCMS の API キー。権限は GET のみ | ○ |
+| `MICROCMS_WEBHOOK_SECRET` | `/api/revalidate` の検証用。任意の文字列 | ○ |
+| `MICROCMS_PREVIEW_SECRET` | `/api/draft` の検証用。任意の文字列 | ○ |
+| `SITE_URL` | 公開 URL。メタデータ・サイトマップ・robots.txt で使う。未設定時は `http://localhost:3000` | |
+| `RESEND_API_KEY` | Resend の API キー | ○ |
+| `CONTACT_TO_EMAIL` | お問い合わせの受信アドレス | |
 
-## Learn More
+検証用の文字列は `openssl rand -hex 16` などで生成する。
 
-To learn more about Next.js, take a look at the following resources:
+## 環境
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| 項目 | 値 |
+|---|---|
+| 本番 URL | 未記入 |
+| リポジトリ | 未記入 |
+| microCMS の管理画面 | 未記入（開発と本番で共用） |
+| Vercel のプロジェクト | 未記入 |
+| Resend の送信元 | `onboarding@resend.dev`（テスト用） |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+シークレットの値はここに書かない。
 
-## Deploy on Vercel
+## スクリプト
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| コマンド | 内容 |
+|---|---|
+| `npm run dev` | 開発サーバー |
+| `npm run lint` | ESLint |
+| `npm run build` | 型検査と本番ビルド |
+| `npm run start` | ビルド結果の起動 |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## デプロイ
+
+`main` へのプッシュで Vercel が本番環境へデプロイする。環境変数は Vercel の Environment Variables にも設定し、変更後は再デプロイする。
+
+microCMS の「ブログ」API には次の設定が必要。
+
+| 設定 | 値 |
+|---|---|
+| Webhook（カスタム通知）の URL | `<SITE_URL>/api/revalidate` |
+| Webhook のカスタムリクエストヘッダー | `X-Webhook-Secret: <MICROCMS_WEBHOOK_SECRET>` |
+| Webhook の通知タイミング | 公開・更新・公開終了・公開中コンテンツの削除 |
+| 画面プレビューの遷移先 URL | `<SITE_URL>/api/draft?secret=<MICROCMS_PREVIEW_SECRET>&id={CONTENT_ID}&draftKey={DRAFT_KEY}` |
+
+## ドキュメント
+
+- [仕様](docs/SPEC.md)
+- [アーキテクチャ](docs/ARCHITECTURE.md)
+- [デザイン](docs/DESIGN.md)
+- [タスク](docs/TASKS.md)
+- [AI エージェント向けの指示](AGENTS.md)
