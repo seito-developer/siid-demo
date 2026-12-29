@@ -1,59 +1,59 @@
 # AGENTS.md
 
-SiiDのNext.js講座で作ったブログ（`my-blog`）を、AIと一緒に改造していくための指示書です。
-持ち主はプログラミングを学習中の人です。専門用語には一言添えて、日本語で説明してください。
+microCMS をコンテンツ管理に使う、Next.js（App Router）製のブログ。認証・自前のデータベース・自動テストは無い。
 
-## 最初に読むもの
+## ドキュメント
 
-| 書類 | いつ読むか |
-|---|---|
-| `docs/TASKS.md` | 毎回。今やることと、終わったこと |
-| `docs/SPEC.md` | 機能を足す・消すとき |
-| `docs/ARCHITECTURE.md` | データの取得、microCMS、キャッシュ、環境変数、フォームに触れるとき |
-| `docs/DESIGN.md` | 見た目を変えるとき |
+| ファイル | 内容 | 参照するとき |
+|---|---|---|
+| `README.md` | セットアップ、環境変数、デプロイ | 環境構築、環境変数の変更 |
+| `docs/SPEC.md` | 画面・機能・入力検証・対象外 | 機能の追加・変更・削除 |
+| `docs/ARCHITECTURE.md` | 構成、コンテンツモデル、キャッシュ、API、設計判断 | データ取得、キャッシュ、microCMS、Route Handler の変更 |
+| `docs/DESIGN.md` | デザイントークン、レイアウト、コンポーネント | UI の変更 |
+| `docs/TASKS.md` | 未着手・進行中・完了のタスク | 作業の開始時と終了時 |
 
-書類とコードが食い違っていたら、コードを正として、書類を直すことを提案してください。
+ドキュメントとコードが食い違うときはコードを正とし、ドキュメントを修正する。
 
-## 使っている技術
-
-- Next.js 16.4.6（**App Router**、**Cache Components が有効**）／React 19／TypeScript
-- CSS Modules（Tailwind CSS は使わない）
-- 記事の管理は microCMS、メールの送信は Resend、公開は Vercel
-- テストは無い。自前のデータベースとログイン機能も無い
-
-次の書き方は、このプロジェクトでは使いません。
-
-- Pages Router の `getStaticProps`・`getServerSideProps`
-- 前の方式のキャッシュ（`export const revalidate`、`unstable_cache`、`fetch` の `next.revalidate`）。代わりに `"use cache"` を使う
-
-## 確認のしかた
+## コマンド
 
 ```bash
-npm run dev     # 手元で動かす（http://localhost:3000）
-npm run lint    # 書き方の検査
-npm run build   # 型の検査と本番用のビルド。microCMS につながる .env.local が必要
+npm ci          # 依存関係のインストール
+npm run dev     # 開発サーバー（http://localhost:3000）
+npm run lint    # ESLint
+npm run build   # 型検査と本番ビルド（microCMS に接続するため環境変数が必要）
 ```
 
-変更したら `npm run lint` と `npm run build` を通し、変えた画面のURLを持ち主に伝えて見てもらってください。
+変更後は `npm run lint` と `npm run build` を通す。環境変数が無くビルドできない場合は `npx next typegen && npx tsc --noEmit` で型検査し、ビルドが未確認であることを報告する。
 
-## 守ること
+## 実装ルール
 
-- **秘密の値を外に出さない**。APIキーと合言葉は `.env.local` と Vercel の環境変数だけに置く。コードに書かない。画面やログに表示しない。`NEXT_PUBLIC_` を付けない。`"use client"` のファイルで使わない。
-- **外から届いた値はサーバーで確かめる**。フォーム、`app/api/` の入口、URLの値が対象。今ある合言葉の確認と入力の確認は消さない。
-- **エラーを消すためだけの変更をしない**。`any` や `eslint-disable` で隠さず、原因を説明して直す。
-- **頼まれた範囲だけ変える**。ついでの書き直しはせず、提案にとどめる。
-- **先に聞く**：パッケージの追加、バージョンの更新、機能の削除で迷う点、費用がかかること。
-- **`main` へのプッシュは公開と同じ**。Vercel が自動で公開し直すので、持ち主の了承を得てから行う。
+- `cacheComponents: true` が前提。`export const revalidate`・`dynamic`、`unstable_cache` は使わず、`"use cache"` を使う。
+- microCMS へのアクセスは `lib/microcms.ts` に集約し、ページやコンポーネントから `client` を直接呼ばない。
+- 公開コンテンツの取得関数には `"use cache"`・`cacheTag("posts")`・`cacheLife("max")` を付ける。下書きの取得関数はキャッシュしない。
+- Server Component を基本とし、`"use client"` は操作を伴う末端のコンポーネントに限る。
+- スタイルは CSS Modules とし、色は `app/globals.css` の CSS 変数を使う。Tailwind CSS などは導入しない。
+- 型エラーや lint エラーを `any`・`eslint-disable`・`@ts-ignore` で回避しない。
 
-## 持ち主にしかできないこと
+## セキュリティ
 
-microCMS・Vercel・Resend の管理画面の操作は、AIからはできません（microCMS のAPIキーは読み取り専用）。
-必要になったら、**コードを公開する前に**、「どの画面で・何を・どんな値で設定するか」を手順にして伝えてください。
+- シークレットは `.env.local` と Vercel の環境変数だけに置く。コード・ログ・コミットに含めず、`NEXT_PUBLIC_` を付けない。
+- Route Handler のシークレット検証と、Server Action の入力検証を外さない。追加する場合も同様に検証する。
+- `dangerouslySetInnerHTML` に渡してよいのは、microCMS の `content` とエスケープ済みの JSON-LD だけ。
 
-## 作業が終わったら
+## 事前に確認が必要な変更
 
-- `docs/TASKS.md` の項目を「終わったこと」に移す。
-- 機能・データの項目・環境変数・見た目の決まりが変わったら、対応する書類も同じ作業の中で直す。
+- 依存パッケージの追加・更新
+- microCMS のスキーマ変更を伴う実装
+- URL の変更・削除
+- `main` へのプッシュ（Vercel の本番環境に自動でデプロイされる）
+
+microCMS・Vercel・Resend の管理画面での作業が必要な場合は、対象の画面・設定値・デプロイとの前後関係を示して依頼する。
+
+## 完了の条件
+
+1. lint とビルドが通っている。
+2. 仕様・構成・環境変数・デザインの変更が、対応するドキュメントに反映されている。
+3. `docs/TASKS.md` の状態が更新されている。
 
 <!-- BEGIN:nextjs-agent-rules -->
 

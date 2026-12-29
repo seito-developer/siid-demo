@@ -1,85 +1,114 @@
-# ARCHITECTURE.md：仕組みと、そうした理由
+# アーキテクチャ
 
-コードを読むだけでは分かりにくいことをまとめています。
+## 全体構成
 
-## 記事が表示されるまで
-
-```text
-microCMS → lib/microcms.ts（取得とキャッシュ）→ app/ の各ページ → 読む人
+```mermaid
+flowchart LR
+  Reader[閲覧者] --> App[Next.js / Vercel]
+  App -->|GET| CMS[microCMS]
+  CMS -->|Webhook| Revalidate["/api/revalidate"]
+  CMS -->|画面プレビュー| Draft["/api/draft"]
+  Revalidate --> App
+  Draft --> App
+  App -->|お問い合わせ| Resend --> Owner[運営者]
 ```
 
-- microCMS からの取得は `lib/microcms.ts` に集める。ページから直接 `client` を呼ばない。
-- データの型は `lib/types.ts` に書く。
-- ページは基本 Server Component。`"use client"` は、ボタンやフォームのように操作がある部品だけに付ける。
+## ディレクトリ
 
-## microCMS の項目
+```text
+app/
+  layout.tsx, globals.css     共通レイアウト、デザイントークン
+  page.tsx, page/[page]/      新着記事
+  posts/[id]/                 記事詳細
+  categories/[id]/, tags/[id]/  絞り込み一覧
+  search/                     検索
+  contact/                    フォーム（ContactForm.tsx）と Server Action（actions.ts）
+  api/revalidate/             キャッシュの再検証
+  api/draft/, api/draft/disable/  下書きプレビューの開始・終了
+  sitemap.ts, robots.ts
+components/                   UI コンポーネント
+lib/
+  client.ts                   microCMS クライアント
+  microcms.ts                 取得関数とキャッシュ設定
+  types.ts                    コンテンツの型
+```
 
-コードからは「フィールドID」で読むので、管理画面の名前とコードの名前を必ずそろえる。APIはすべて「リスト形式」。
+## コンテンツモデル
 
-| API（エンドポイント） | フィールドID | 種類 | 必須 |
+microCMS の API はすべてリスト形式。フィールド ID は `lib/types.ts` のプロパティ名と一致させる。
+
+```mermaid
+erDiagram
+  categories |o--o{ blogs : "category"
+  tags }o--o{ blogs : "tags"
+  authors |o--o{ blogs : "author"
+```
+
+| API | フィールド ID | 種類 | 必須 |
 |---|---|---|---|
-| ブログ（`blogs`） | `title` | テキストフィールド | ○ |
+| `blogs` | `title` | テキストフィールド | ○ |
 | | `description` | テキストエリア | |
-| | `content` | リッチエディタ | ○ |
+| | `content` | リッチエディタ（HTML） | ○ |
 | | `eyecatch` | 画像 | |
-| | `category` | コンテンツ参照（カテゴリ） | |
-| | `tags` | 複数コンテンツ参照（タグ） | |
-| | `author` | コンテンツ参照（著者） | |
-| カテゴリ（`categories`） | `name` | テキストフィールド | ○ |
-| タグ（`tags`） | `name` | テキストフィールド | ○ |
-| 著者（`authors`） | `name` | テキストフィールド | ○ |
+| | `category` | コンテンツ参照（`categories`） | |
+| | `tags` | 複数コンテンツ参照（`tags`） | |
+| | `author` | コンテンツ参照（`authors`） | |
+| `categories` | `name` | テキストフィールド | ○ |
+| `tags` | `name` | テキストフィールド | ○ |
+| `authors` | `name` | テキストフィールド | ○ |
 | | `profile` | テキストエリア | |
 | | `avatar` | 画像 | |
 
-**項目を足すとき**は、①持ち主が管理画面で項目を足す → ②`lib/types.ts` に足す → ③画面に出す、の順に進める。前からある記事ではその項目が空なので、型は `?` 付きにして、空のときの表示も決める。項目が無い・フィールドIDが違うまま `filters` で絞り込んでも、**エラーにはならず0件が返る**。「出るはずの記事が出ない」ときは、まずフィールドIDを見比べる。
+`id`・`publishedAt` などは microCMS が自動で付与する。`authors` の `profile` と `avatar` は、現在どの画面でも使っていない。
 
-**項目やAPIを消すとき**は順番が逆。先にコードから消して公開し、その後で管理画面から消す。コードが使っているAPIを先に消すと、取得が404になり、ビルドも失敗する。管理画面で消すと、入れてあったデータも失われるので、消す前に持ち主に確かめる。
+### スキーマ変更の順序
 
-## 記事の更新が反映される仕組み
+- **追加**：microCMS にフィールドを追加 → 型と実装を追加 → デプロイ。既存の記事では値が無いため、型は任意（`?`）にする。
+- **削除**：実装から参照を削除 → デプロイ → microCMS から削除。使用中の API を先に削除すると、取得が 404 になりビルドも失敗する。
+- 存在しないフィールドを `filters` に指定してもエラーにならず、0件が返る。
 
-1. `lib/microcms.ts` の取得関数は `"use cache"` で結果をためておき、`cacheTag("posts")` で名札を付けている。
-2. 記事を公開すると、microCMS の Webhook が `/api/revalidate` を呼ぶ。
-3. 合言葉が合っていれば `revalidateTag("posts", "max")` が動き、`posts` の名札が付いたものが作り直される。
+## レンダリングとキャッシュ
 
-- `"max"` を付けているので、更新後の**1回目の表示は古いまま、2回目から新しくなる**。不具合ではない。
-- 新しい取得関数にも `"use cache"`・`cacheTag("posts")`・`cacheLife("max")` の3行を付ける。`cacheTag` を忘れると、記事を直してもその部分だけ古いまま残る。
-- 講座で Webhook を設定したのは「ブログ」のAPIだけ。カテゴリ名などを変えただけでは反映されない。すぐ反映したいAPIには、管理画面で同じ Webhook を足す。
+| ルート | 方式 |
+|---|---|
+| `/`、`/contact`、`/sitemap.xml`、`/robots.txt` | 静的 |
+| `/posts/[id]`、`/categories/[id]`、`/tags/[id]`、`/page/[page]` | `generateStaticParams` で静的生成。未生成のパスはリクエスト時に生成 |
+| `/search` | Partial Prerender。結果はリクエスト時にストリーミング |
+| `/api/*` | 動的 |
 
-## 下書きのプレビュー
+- 公開コンテンツの取得関数は `"use cache"`・`cacheLife("max")` でキャッシュし、すべてに `posts` タグを付ける。
+- コンテンツが更新されると、microCMS の Webhook が `/api/revalidate` を呼び、`revalidateTag("posts", "max")` で全体を再検証する。
+- stale-while-revalidate で動くため、更新後の最初のアクセスには古い内容を返し、その後に新しい内容へ切り替わる。
+- Webhook は microCMS の API ごとに設定する。現在の対象は `blogs` だけで、`categories`・`tags`・`authors` だけを変更しても、次に `blogs` が更新されるまで反映されない。
 
-microCMS の「画面プレビュー」→ `/api/draft` → 合言葉と下書きの有無を確認 → Draft Mode を開始、の順に動く。
+## API
 
-- 下書きを取る `getDraftPost` だけは、`"use cache"` を付けない。付けると、下書きがほかの人に見えるおそれがある。
-- 「プレビューを終了」は `Link` ではなく `form`。`Link` は先読みをするので、押す前に終了してしまうことがある。
+| エンドポイント | 呼び出し元 | 検証 | 応答 |
+|---|---|---|---|
+| `POST /api/revalidate` | microCMS の Webhook | `x-webhook-secret` ヘッダー | 200／不一致は 401 |
+| `GET /api/draft?secret=&id=&draftKey=` | microCMS の画面プレビュー | `secret` と、下書きの取得可否 | 記事詳細へリダイレクト／不正は 401、下書きを取得できなければ 404 |
+| `GET /api/draft/disable` | プレビュー終了ボタン | なし | `/` へリダイレクト |
 
-## お問い合わせ
+プレビューの開始時に Draft Mode を有効にし、`draftKey` を httpOnly の Cookie `microcms-draft-key` に保存する。記事詳細は、両方がそろっているときだけ下書きを取得する。
 
-`app/contact/actions.ts` がサーバーで入力を確かめ、Resend で送る。
+## 設計判断
 
-- `website` という見えない欄は、自動送信の迷惑メール対策。人には使わせないので、消さない。
-- 送り元の `onboarding@resend.dev` はテスト用で、**Resend に登録した自分のアドレスにしか送れない**。ほかの人へ送るには、独自ドメインを Resend に登録する。
+| 判断 | 理由 |
+|---|---|
+| 全コンテンツで1つのキャッシュタグを共有 | 記事の更新が一覧・関連記事・サイトマップにも影響する。記事数が少なく、一括の再検証で足りる |
+| Vercel の再ビルドではなく再検証で更新 | 記事の更新のたびに全体をビルドせずに済む |
+| ページ送りはクエリではなくパス（`/page/2`） | `searchParams` を読まずに済み、静的生成できる |
+| 検索結果の取得を `<Suspense>` で囲む | `searchParams` はリクエスト時に決まるため、静的な部分と分ける |
+| プレビューの終了は `Link` ではなく `form` | `Link` のプリフェッチで、押す前に終了処理が実行されるのを防ぐ |
+| `getDraftPost` をキャッシュしない | 下書きが古いまま表示されることや、共有キャッシュに残ることを防ぐ |
 
-## 環境変数
+## 制約
 
-手元は `.env.local`、公開サイトは Vercel の「Environment Variables」に入れる。Vercel で変えた値は、公開し直すまで使われない。
-
-| 名前 | 中身 | 秘密 |
-|---|---|---|
-| `MICROCMS_SERVICE_DOMAIN` | 管理画面のURLの `.microcms.io` より前 | |
-| `MICROCMS_API_KEY` | 読み取り（GET）だけのAPIキー | ○ |
-| `MICROCMS_WEBHOOK_SECRET` | Webhook の合言葉 | ○ |
-| `MICROCMS_PREVIEW_SECRET` | プレビューの合言葉 | ○ |
-| `RESEND_API_KEY` | Resend のAPIキー | ○ |
-| `CONTACT_TO_EMAIL` | お問い合わせを受け取るアドレス | |
-| `SITE_URL` | 公開サイトのURL。サイトマップなどに使う | |
-
-環境変数を増やしたら、`.env.example`（値は空のまま）とこの表にも足す。
-
-## つまずきやすい所
-
-- **`generateStaticParams` が0件を返すと、ビルドが失敗する**。記事・カテゴリ・タグは、公開中のものを1件以上残す。記事が6件以下に減ると `/page/[page]` も0件になる。
-- **`cookies()`・`searchParams` や、キャッシュしない取得をページに足すと、ビルドで止まることがある**。その部分だけを別の部品に分けて `<Suspense>` で包む（例：`app/search/page.tsx`）。
-- **microCMS が1回に返すのは最大100件**。全件が必要なら `getAllPostIds` のように、分けて取る方法を使う。
-- **別のサイトの画像を `next/image` で出すとき**は、`next.config.ts` の `remotePatterns` に足す。
-- **記事の本文は `dangerouslySetInnerHTML` でそのまま表示している**。microCMS で記事を書ける人を、信頼できる人だけにしておくことが前提。読む人が入力した文章には使わない。
-- **Vercel の無料プラン（Hobby）は、個人の仕事ではないサイト専用**。仕事で使うなら Pro が必要。
+- `generateStaticParams` が空配列を返すと、Cache Components ではビルドが失敗する。公開済みの記事が6件以下だと、`/page/[page]` がこれに該当する。
+- キャッシュしていないデータの取得や、`cookies()`・`searchParams` の参照を追加する場合は、`<Suspense>` の内側に置く。
+- microCMS の一覧取得は1回100件まで。全件が必要な場合は、`getAllPostIds` のように `getAllContentIds`・`getAllContents` を使う。
+- 動的ルートに存在しない ID を指定すると、「見つからない」画面を表示するが、HTTP ステータスは 200 になる。
+- `next/image` で表示できる外部画像は、`next.config.ts` の `remotePatterns` に登録したホストだけ。
+- 送信元 `onboarding@resend.dev` からは、Resend アカウントのアドレス宛てにしか送信できない。
+- 本文の HTML はサニタイズしていない。microCMS の編集権限を、信頼できる人に限定することが前提。
+- Vercel の Hobby プランは商用利用できない。商用にする場合は Pro プランが必要。
